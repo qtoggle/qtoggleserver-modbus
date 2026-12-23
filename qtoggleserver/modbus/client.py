@@ -263,6 +263,7 @@ class ModbusSerialClient(BaseModbusClient):
     def __init__(
         self,
         *,
+        method: str = DEFAULT_METHOD,
         serial_port: str,
         serial_baud: int = DEFAULT_SERIAL_BAUD,
         serial_stopbits: int = DEFAULT_SERIAL_STOPBITS,
@@ -278,9 +279,7 @@ class ModbusSerialClient(BaseModbusClient):
         self.serial_parity: str = serial_parity
         self.handle_local_echo: bool = handle_local_echo
 
-        kwargs.setdefault("method", self.DEFAULT_METHOD)
-
-        super().__init__(**kwargs)
+        super().__init__(method=method, **kwargs)
 
     async def make_internal_client(self) -> InternalModbusBaseClient:
         framer_cls = self.FRAMERS_BY_METHOD[self.method]
@@ -301,12 +300,13 @@ class ModbusTcpClient(BaseModbusClient):
     DEFAULT_METHOD = "socket"
     DEFAULT_TCP_PORT = 502
 
-    def __init__(self, *, tcp_host: str, tcp_port: int = DEFAULT_TCP_PORT, **kwargs) -> None:
+    def __init__(
+        self, *, method: str = DEFAULT_METHOD, tcp_host: str, tcp_port: int = DEFAULT_TCP_PORT, **kwargs
+    ) -> None:
         self.tcp_host: str = tcp_host
         self.tcp_port: int = tcp_port
 
-        kwargs.setdefault("method", self.DEFAULT_METHOD)
-        super().__init__(**kwargs)
+        super().__init__(method=method, **kwargs)
 
     async def make_internal_client(self) -> InternalModbusBaseClient:
         framer_cls = self.FRAMERS_BY_METHOD[self.method]
@@ -326,6 +326,8 @@ class ModbusTcpClient(BaseModbusClient):
 
 
 class BasePassiveModbusClient(BaseModbusClient, metaclass=abc.ABCMeta):
+    PARAMS = {"method": None}  # set below, so users can't choose it
+
     def __init__(self, **kwargs) -> None:
         super().__init__(method="ignored", **kwargs)
 
