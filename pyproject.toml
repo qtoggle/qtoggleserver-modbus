@@ -13,6 +13,12 @@ dependencies = [
     "pyserial>=3,<4",
 ]
 
+[project.entry-points."qtoggleserver.peripherals"]
+modbus-serial-client = "qtoggleserver.modbus:ModbusSerialClient"
+modbus-tcp-client = "qtoggleserver.modbus:ModbusTcpClient"
+passive-modbus-serial-client = "qtoggleserver.modbus:PassiveModbusSerialClient"
+passive-modbus-tcp-client = "qtoggleserver.modbus:PassiveModbusTcpClient"
+
 [dependency-groups]
 dev = [
     "pre-commit",
