@@ -254,6 +254,8 @@ class BaseModbusClient(BaseModbus, polled.PolledPeripheral, metaclass=abc.ABCMet
 
 
 class ModbusSerialClient(BaseModbusClient):
+    DISPLAY_NAME = "Modbus Serial Client"
+
     DEFAULT_METHOD = "ascii"
     DEFAULT_SERIAL_BAUD = 9600
     DEFAULT_SERIAL_STOPBITS = 1
@@ -297,6 +299,8 @@ class ModbusSerialClient(BaseModbusClient):
 
 
 class ModbusTcpClient(BaseModbusClient):
+    DISPLAY_NAME = "Modbus TCP Client"
+
     DEFAULT_METHOD = "socket"
     DEFAULT_TCP_PORT = 502
 
@@ -333,6 +337,9 @@ class BasePassiveModbusClient(BaseModbusClient, metaclass=abc.ABCMeta):
 
 
 class PassiveModbusSerialClient(BasePassiveModbusClient):
+    DISPLAY_NAME = "Passive Modbus Serial Client"
+    DESCRIPTION = "Listens to the traffic between other Modbus devices on a serial line."
+
     DEFAULT_SERIAL_BAUD = 9600
     DEFAULT_SERIAL_STOPBITS = 1
     DEFAULT_SERIAL_BYTESIZE = 8
@@ -370,6 +377,9 @@ class PassiveModbusSerialClient(BasePassiveModbusClient):
 
 
 class PassiveModbusTcpClient(BasePassiveModbusClient):
+    DISPLAY_NAME = "Passive Modbus TCP Client"
+    DESCRIPTION = "Listens to the traffic between other Modbus devices on the network, using tcpdump."
+
     def __init__(
         self,
         *,
