@@ -45,7 +45,7 @@ class BaseModbus:
             "display_name": "Use Single Functions",
             "description": "Write one coil or register at a time, for units that can't write several at once.",
             "group": "Connection",
-            "order": 110,
+            "order": 105,
         },
         "ports": {
             "type": "object",
