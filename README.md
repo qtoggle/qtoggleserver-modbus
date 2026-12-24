@@ -7,150 +7,55 @@ With this addon you can read and control Modbus-enabled devices (such as energy 
 
 ## Install
 
-Install using pip:
-
-    pip install qtoggleserver-modbus
+Install the `qtoggleserver-modbus` package as shown in
+[Add-ons](https://github.com/qtoggle/qtoggleserver/wiki/Add-ons#installation), then restart qToggleServer.
 
 
 ## Usage
 
-### Serial Client
+In qToggleServer, open _Peripherals_, choose _Add Peripheral_ and pick one of the _Modbus_ drivers as the driver. The
+form describes each field. See [Peripheral Drivers](https://github.com/qtoggle/qtoggleserver/wiki/Peripheral-Drivers)
+for more.
 
-##### `qtoggleserver.conf:`
-``` ini
-...
-peripherals = [
-    ...
-    {
-        driver = "qtoggleserver.modbus.ModbusSerialClient"
-        method = rtu                    # `ascii` (default) or `rtu`
-        serial_port = "/dev/ttyUSB0"
-        serial_baud = 9600              # this is the default
-        serial_stopbits = 1             # this is the default
-        serial_bytesize = 8             # this is the default
-        serial_parity = N               # `N`, `E` or `O` (defaults to `N`)
-        handle_local_echo = false       # this is the default
-        # see below for common parameters
-    }
-    ...
-]
-...
-```
+ * _Modbus Serial Client_ and _Modbus TCP Client_ read and write a Modbus unit.
+ * _Passive Modbus Serial Client_ and _Passive Modbus TCP Client_ only listen to the traffic between other Modbus
+   devices.
 
-### TCP Client
 
-##### `qtoggleserver.conf:`
-``` ini
-...
-peripherals = [
-    ...
-    {
-        driver = "qtoggleserver.modbus.ModbusTcpClient"
-        method = socket                 # `socket` (default), `ascii` or `rtu`
-        tcp_host = "192.168.0.2"        # IP or hostname of the Modbus device
-        tcp_port = 502                  # Modbus device TCP port
-        # see below for common parameters
-    }
-    ...
-]
-...
-```
+## Value Formats
 
-### Passive Serial Client
+Modbus registers have 16 bits. A port may put several of them together, by setting its _Length_. The _Value Format_
+tells how to turn their bytes into a value. It is a format of Python's
+[`struct`](https://docs.python.org/3/library/struct.html#format-strings) module, starting with the byte order:
 
-##### `qtoggleserver.conf:`
-``` ini
-...
-peripherals = [
-    ...
-    {
-        driver = "qtoggleserver.modbus.PassiveModbusSerialClient"
-        serial_port = "/dev/ttyUSB0"
-        serial_baud = 9600              # this is the default
-        serial_stopbits = 1             # this is the default
-        serial_bytesize = 8             # this is the default
-        serial_parity = N               # `N`, `E` or `O` (defaults to `N`)
-        # see below for common parameters
-    }
-    ...
-]
-...
-```
+| Value Format | Length | Value |
+|---|---|---|
+| `>h` (default) | 1 | signed 16-bit integer |
+| `>H` | 1 | unsigned 16-bit integer |
+| `>i` | 2 | signed 32-bit integer |
+| `>I` | 2 | unsigned 32-bit integer |
+| `>f` | 2 | 32-bit floating point number |
 
-### Passive TCP(dump) Client
+The _Register Group Format_ tells how the registers become bytes. By default, it is `>` followed by one `H` for each
+register, so the first register holds the most significant bytes.
 
-##### `qtoggleserver.conf:`
-``` ini
-...
-peripherals = [
-    ...
-    {
-        driver = "qtoggleserver.modbus.PassiveModbusTcpClient"
-        port = 5020                     # TCP port to sniff
-        iface = "eth0"                  # network interface to sniff (defaults to `any`)
-        master_ip = "192.168.1.122"     # IP address of the master Modbus machine (optional) 
-        slave_ip = "192.168.1.123"      # IP address of the slave Modbus machine (optional)
-        master_port = 5020              # TCP port of the master Modbus machine (optional) 
-        slave_port = 5021               # TCP port of the slave Modbus machine (optional)
-        tcpdump = "/usr/bin/tcpdump"    # full path to the `tcpdump` binary (optional) 
-        # see below for common parameters
-    }
-    ...
-]
-...
-```
 
-### Common Parameters
+## Example
 
-The following parameters are common to all types of Modbus clients:
+Paste this into the _JSON_ view of the form:
 
-##### `qtoggleserver.conf:`
-``` ini
-...
-peripherals = [
-    ...
-    {
-        ...
-        name = "mydevice"  # an optional name of your choice
-        timeout = 10       # in seconds, this is the default
-        unit_id = 1        # slave unit id, this is the default
-        ports = {
-            "port_id1" = {
-                modbus_type = coil          # `coil`, `discrete_input`, `input_register` or `holding_register`
-                address = 1234              # from `0` to `65535`, or a hexadecimal string such as "0x04D2"
-                # number of successive registers mapped to the port, starting at `address` (defaults to `1`)
-                length = 2
-                writable = false            # defaults to `null`, inferred from `modbus_type`
-                # `struct` format to use to group multiple register values into a byte array (defaults to `>` followed
-                # by `H` times `length`)
-                register_group_fmt = ">HH"
-                # `struct` format to use to map register byte array to port value (defaults to `>h`)
-                value_fmt = ">i"
-            }
-            ...
+``` json
+{
+    "name": "energy_meter",
+    "driver": "qtoggleserver.modbus.ModbusTcpClient",
+    "params": {
+        "tcp_host": "192.168.0.2",
+        "unit_id": 1,
+        "ports": {
+            "relay": {"modbus_type": "coil", "address": 0},
+            "voltage": {"modbus_type": "input_register", "address": "0x0010"},
+            "energy": {"modbus_type": "input_register", "address": 32, "length": 2, "value_fmt": ">f"}
         }
-        ...
     }
-    ...
-]
-...
-```
-
-### Other Parameters
-
-##### `qtoggleserver.conf:`
-``` ini
-...
-peripherals = [
-    ...
-    {
-        ...
-        # set to `true` to write one coil or register at a time; not for passive clients, which never write
-        use_single_functions = false
-        initial_delay = 5             # the number of seconds to delay polling after connection (defaults to `0`)
-        ...
-    }
-    ...
-]
-...
+}
 ```
