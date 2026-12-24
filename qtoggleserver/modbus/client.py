@@ -306,6 +306,7 @@ class BaseModbusClient(BaseModbus, polled.PolledPeripheral, metaclass=abc.ABCMet
 
 class ModbusSerialClient(BaseModbusClient):
     DISPLAY_NAME = "Modbus Serial Client"
+    DESCRIPTION = "Reads and writes a Modbus device through a serial line."
 
     DEFAULT_METHOD = "ascii"
     DEFAULT_SERIAL_BAUD = 9600
@@ -363,6 +364,7 @@ class ModbusSerialClient(BaseModbusClient):
 
 class ModbusTcpClient(BaseModbusClient):
     DISPLAY_NAME = "Modbus TCP Client"
+    DESCRIPTION = "Reads and writes a Modbus device through the network."
 
     DEFAULT_METHOD = "socket"
     DEFAULT_TCP_PORT = 502
