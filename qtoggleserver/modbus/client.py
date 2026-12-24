@@ -19,9 +19,60 @@ from .passive.serial import InternalSerialClient
 from .passive.tcpdump import InternalTcpDumpClient
 
 
+# The params of a serial line, shared by the serial clients
+SERIAL_PARAMS = {
+    "serial_port": {
+        "display_name": "Serial Port",
+        "description": "The path of the serial device, such as /dev/ttyUSB0.",
+        "min": 1,
+        "group": "Connection",
+        "order": 20,
+    },
+    "serial_baud": {
+        "display_name": "Baud Rate",
+        "min": 1,
+        "group": "Connection",
+        "order": 30,
+    },
+    "serial_bytesize": {
+        "display_name": "Data Bits",
+        "choices": [{"value": 5}, {"value": 6}, {"value": 7}, {"value": 8}],
+        "group": "Connection",
+        "order": 40,
+    },
+    "serial_parity": {
+        "display_name": "Parity",
+        "choices": [
+            {"value": "N", "display_name": "None"},
+            {"value": "E", "display_name": "Even"},
+            {"value": "O", "display_name": "Odd"},
+        ],
+        "group": "Connection",
+        "order": 50,
+    },
+    "serial_stopbits": {
+        "display_name": "Stop Bits",
+        "choices": [{"value": 1}, {"value": 2}],
+        "group": "Connection",
+        "order": 60,
+    },
+}
+
+
 class BaseModbusClient(BaseModbus, polled.PolledPeripheral, metaclass=abc.ABCMeta):
     DEFAULT_POLL_INTERVAL = 5
     POLL_AFTER_WRITE = True
+
+    PARAMS = {
+        "initial_delay": {
+            "display_name": "Initial Delay",
+            "description": "How long to wait after connecting, before the first read.",
+            "unit": "seconds",
+            "min": 0,
+            "group": "Connection",
+            "order": 100,
+        },
+    }
 
     logger = logging.getLogger(__name__)
 
@@ -262,6 +313,18 @@ class ModbusSerialClient(BaseModbusClient):
     DEFAULT_SERIAL_BYTESIZE = 8
     DEFAULT_SERIAL_PARITY = "N"
 
+    PARAMS = SERIAL_PARAMS | {
+        "method": {
+            "choices": [{"value": "ascii", "display_name": "ASCII"}, {"value": "rtu", "display_name": "RTU"}],
+        },
+        "handle_local_echo": {
+            "display_name": "Handle Local Echo",
+            "description": "Ignore what the serial adapter sends back while we write.",
+            "group": "Connection",
+            "order": 70,
+        },
+    }
+
     def __init__(
         self,
         *,
@@ -304,6 +367,30 @@ class ModbusTcpClient(BaseModbusClient):
     DEFAULT_METHOD = "socket"
     DEFAULT_TCP_PORT = 502
 
+    PARAMS = {
+        "method": {
+            "choices": [
+                {"value": "socket", "display_name": "Modbus TCP"},
+                {"value": "rtu", "display_name": "RTU over TCP"},
+                {"value": "ascii", "display_name": "ASCII over TCP"},
+            ],
+        },
+        "tcp_host": {
+            "display_name": "Host",
+            "description": "The IP address or the host name of the Modbus device.",
+            "min": 1,
+            "group": "Connection",
+            "order": 20,
+        },
+        "tcp_port": {
+            "display_name": "TCP Port",
+            "min": 1,
+            "max": 65535,
+            "group": "Connection",
+            "order": 30,
+        },
+    }
+
     def __init__(
         self, *, method: str = DEFAULT_METHOD, tcp_host: str, tcp_port: int = DEFAULT_TCP_PORT, **kwargs
     ) -> None:
@@ -330,7 +417,8 @@ class ModbusTcpClient(BaseModbusClient):
 
 
 class BasePassiveModbusClient(BaseModbusClient, metaclass=abc.ABCMeta):
-    PARAMS = {"method": None}  # set below, so users can't choose it
+    # The method is set below, and passive clients never write
+    PARAMS = {"method": None, "use_single_functions": None}
 
     def __init__(self, **kwargs) -> None:
         super().__init__(method="ignored", **kwargs)
@@ -344,6 +432,8 @@ class PassiveModbusSerialClient(BasePassiveModbusClient):
     DEFAULT_SERIAL_STOPBITS = 1
     DEFAULT_SERIAL_BYTESIZE = 8
     DEFAULT_SERIAL_PARITY = "N"
+
+    PARAMS = SERIAL_PARAMS
 
     def __init__(
         self,
@@ -379,6 +469,56 @@ class PassiveModbusSerialClient(BasePassiveModbusClient):
 class PassiveModbusTcpClient(BasePassiveModbusClient):
     DISPLAY_NAME = "Passive Modbus TCP Client"
     DESCRIPTION = "Listens to the traffic between other Modbus devices on the network, using tcpdump."
+
+    PARAMS = {
+        "port": {
+            "display_name": "TCP Port",
+            "description": "The TCP port whose traffic to listen to.",
+            "min": 1,
+            "max": 65535,
+            "group": "Connection",
+            "order": 10,
+        },
+        "iface": {
+            "display_name": "Network Interface",
+            "description": "The network interface to listen on, such as eth0, or any for all of them.",
+            "min": 1,
+            "group": "Connection",
+            "order": 20,
+        },
+        "master_ip": {
+            "display_name": "Master IP Address",
+            "description": "Only listen to the traffic of this Modbus master.",
+            "group": "Connection",
+            "order": 30,
+        },
+        "master_port": {
+            "display_name": "Master TCP Port",
+            "min": 1,
+            "max": 65535,
+            "group": "Connection",
+            "order": 40,
+        },
+        "slave_ip": {
+            "display_name": "Slave IP Address",
+            "description": "Only listen to the traffic of this Modbus slave.",
+            "group": "Connection",
+            "order": 50,
+        },
+        "slave_port": {
+            "display_name": "Slave TCP Port",
+            "min": 1,
+            "max": 65535,
+            "group": "Connection",
+            "order": 60,
+        },
+        "tcpdump": {
+            "display_name": "Tcpdump Path",
+            "description": "The full path of the tcpdump program. By default, it is looked up.",
+            "group": "Connection",
+            "order": 70,
+        },
+    }
 
     def __init__(
         self,
